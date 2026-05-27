@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     events_db_name: str = "historia_clinica"
     
     hapi_fhir_url: str = "http://hapi-fhir:8080/fhir"
-    auto_sync_enabled: bool = False
+    # Habilitar procesamiento automático del Outbox para sincronización con Cloud
+    auto_sync_enabled: bool = True
 
     class Config:
         env_file = ".env"
