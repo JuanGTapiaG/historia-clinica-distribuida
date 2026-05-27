@@ -3,120 +3,392 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Command Center — HIS Distribuido</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>Centro de Control — ClinixFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@phosphor-icons/web"></script>
 <style>
-        :root { 
-            --ent-bg: #f8fafc; 
-            --bg: #f8fafc;
-            --ent-blue: #1d4ed8; 
-            --blue: #1d4ed8;
-            --ent-blue2: #2563eb;
-            --blue2: #2563eb;
-            --ent-light-blue: #eff6ff; 
-            --ent-dark: #0f172a; 
-            --dark: #0f172a;
-            --ent-card: #ffffff; 
-            --card: #ffffff;
-            --ent-border: #e2e8f0;
-            --border: #e2e8f0;
-            --ent-text: #0f172a;
-            --text: #0f172a;
-            --ent-muted: #64748b;
-            --muted: #64748b;
-        }
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:var(--bg);display:flex;min-height:100vh;color:var(--text)}
-/* sidebar */
-.sidebar{width:250px;background:var(--dark);color:#fff;padding:1.5rem;display:flex;flex-direction:column;flex-shrink:0}
-.sidebar-brand{display:flex;align-items:center;gap:.6rem;font-size:1.1rem;font-weight:700;color:#f8fafc;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid #1e293b}
-.nav-item{display:flex;align-items:center;gap:.6rem;padding:.75rem 1rem;border-radius:6px;color:#94a3b8;text-decoration:none;font-size:.9rem;font-weight:500;margin-bottom:.3rem;transition:all .2s}
-.nav-item:hover,.nav-item.active{background:#1e293b;color:#fff;border-left:3px solid var(--blue2)}
-/* main */
-.main{flex:1;padding:2rem;overflow-y:auto}
-.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem}
-.top-bar h1{font-size:1.6rem;font-weight:800;color:var(--dark)}
-/* sede selector */
-.sede-bar{background:#fff;border:1px solid var(--border);border-radius:8px;padding:.85rem 1.2rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.sede-pills{display:flex;gap:.5rem}
-.sede-pill{padding:.35rem .9rem;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--muted);background:#fff;transition:all .2s}
-.sede-pill.active{background:#eff6ff;border-color:#93c5fd;color:var(--blue)}
-/* alerts */
-.alert{padding:1rem 1.2rem;border-radius:8px;margin-bottom:1rem;display:none;align-items:center;justify-content:space-between;font-weight:600;font-size:.9rem}
-.alert-warn{background:#fffbeb;border:1px solid #fde68a;color:#b45309}
-.alert-err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
-/* kpi grid */
-.kpi-grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:1.5rem}
-.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
-.kpi{background:#fff;border:1px solid var(--border);border-radius:8px;padding:1.2rem;display:flex;align-items:center;gap:.9rem;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.kpi-icon{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0}
-.kpi-icon.blue{background:#eff6ff;color:var(--blue2)}
-.kpi-icon.green{background:#dcfce7;color:#166534}
-.kpi-icon.yellow{background:#fef9c3;color:#854d0e}
-.kpi-icon.red{background:#fee2e2;color:#991b1b}
-.kpi-val{font-size:1.8rem;font-weight:800;color:var(--dark);line-height:1}
-.kpi-lbl{font-size:.78rem;color:var(--muted);font-weight:600;margin-top:.2rem}
-/* arch flow */
-.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:1.4rem;margin-bottom:1.5rem;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.card-title{font-size:1rem;font-weight:700;color:var(--dark);margin-bottom:1.2rem;display:flex;align-items:center;gap:.5rem;padding-bottom:.8rem;border-bottom:1px solid var(--border)}
-.arch-flow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.5rem 0}
-.arch-node{text-align:center;min-width:80px}
-.arch-icon{width:56px;height:56px;background:#fff;border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto .4rem;box-shadow:0 2px 4px rgba(0,0,0,.05);color:var(--blue);transition:border-color .3s}
-.arch-lbl{font-size:.78rem;font-weight:600;color:var(--text)}
-.arch-status{font-size:.68rem;font-weight:700;margin-top:.15rem}
-.arch-status.ok{color:#166534}.arch-status.warn{color:#b45309}.arch-status.err{color:#b91c1c}
-.arch-arrow{color:#94a3b8;font-size:1.2rem;padding:0 .3rem}
-/* two-col */
-.grid-2{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem}
-/* table */
-table{width:100%;border-collapse:collapse;font-size:.85rem}
-th{text-align:left;padding:.7rem .8rem;border-bottom:2px solid var(--border);color:var(--muted);font-weight:700;white-space:nowrap}
-td{padding:.7rem .8rem;border-bottom:1px solid var(--border);color:var(--text)}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:#fafaf9}
-/* badges */
-.badge{padding:.2rem .6rem;border-radius:10px;font-size:.72rem;font-weight:700}
-.b-pend{background:#fef9c3;color:#854d0e}
-.b-ok{background:#dcfce7;color:#166534}
-.b-fail{background:#fee2e2;color:#991b1b}
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1.1rem;border-radius:6px;border:1px solid transparent;font-weight:600;font-size:.88rem;cursor:pointer;font-family:inherit;transition:all .2s}
-.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#172554}
-.btn-outline{background:#fff;border-color:var(--border);color:var(--text)}.btn-outline:hover{background:#f8fafc}
-.btn-danger{background:#dc2626;color:#fff}.btn-danger:hover{background:#b91c1c}
-.btn-success{background:#15803d;color:#fff}.btn-success:hover{background:#166534}
-.btn-sm{padding:.35rem .8rem;font-size:.8rem}
-/* sim panel */
-.sim-btns{display:flex;flex-direction:column;gap:.5rem}
-/* offline dimmer */
-.arch-icon.offline{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+    :root {
+        --bg: #030815;
+        --bg2: rgba(8, 14, 32, 0.96);
+        --card: rgba(12, 20, 42, 0.95);
+        --border: rgba(67, 198, 255, 0.18);
+        --text: #e8f4ff;
+        --muted: #9cb7d9;
+        --accent: #43c6ff;
+        --accent-strong: #9857f8;
+        --success: #22c55e;
+        --warning: #fbbf24;
+        --danger: #fb7185;
+        --radius: 24px;
+        --shadow: 0 30px 80px rgba(0,0,0,0.28);
+        --font-main: 'DM Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: var(--font-main);
+        background: radial-gradient(circle at 18% 12%, rgba(67,198,255,0.16), transparent 16%),
+                    radial-gradient(circle at 86% 14%, rgba(152,87,248,0.12), transparent 18%),
+                    linear-gradient(180deg, #020615 0%, #050d1f 100%);
+        display: flex;
+        min-height: 100vh;
+        color: var(--text);
+    }
+
+    .sidebar {
+        width: 270px;
+        background: var(--bg2);
+        color: var(--text);
+        padding: 1.8rem;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        border-right: 1px solid rgba(255,255,255,0.08);
+        backdrop-filter: blur(18px);
+    }
+
+    .sidebar h2 {
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.95rem 1rem;
+        border-radius: 16px;
+        color: #b8c7e4;
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        transition: all 0.2s ease;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+        background: rgba(67,198,255,0.14);
+        color: #f8fbff;
+        border-left: 4px solid var(--accent);
+    }
+
+    .main {
+        flex: 1;
+        padding: 2rem;
+        overflow-y: auto;
+        background: radial-gradient(circle at 20% 0%, rgba(152,87,248,0.07) 0%, transparent 45%);
+    }
+
+    .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.8rem;
+        gap: 1rem;
+    }
+
+    .top-bar h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #43c6ff, #9857f8);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .top-bar .top-actions {
+        display: flex;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.7rem 1.1rem;
+        border-radius: 14px;
+        border: 1px solid transparent;
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        font-family: inherit;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #43c6ff, #9857f8);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 20px 40px rgba(67,198,255,0.18);
+    }
+
+    .btn-outline {
+        background: rgba(255,255,255,0.03);
+        border-color: rgba(255,255,255,0.12);
+        color: #cbd5e1;
+    }
+
+    .btn-outline:hover {
+        background: rgba(67,198,255,0.1);
+        border-color: rgba(67,198,255,0.16);
+        color: white;
+    }
+
+    .badge {
+        padding: 0.3rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .badge.b-ok { background: rgba(34,197,94,0.16); color: #86efac; }
+    .badge.b-pend { background: rgba(251,191,36,0.16); color: #fde047; }
+    .badge.b-fail { background: rgba(251,113,133,0.16); color: #fda4af; }
+
+    .sede-bar,
+    .card,
+    .kpi,
+    .alert {
+        background: var(--card);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 20px;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.12);
+    }
+
+    .sede-bar {
+        padding: 1rem 1.2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.8rem;
+    }
+
+    .sede-bar div {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .sede-pill {
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        color: #cbd5e1;
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.02);
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+    .sede-pill.active {
+        background: rgba(67,198,255,0.12);
+        border-color: rgba(67,198,255,0.22);
+        color: white;
+        box-shadow: 0 0 16px rgba(67,198,255,0.12);
+    }
+
+    .kpi-grid-5,
+    .kpi-grid,
+    .grid-2,
+    .grid-3 {
+        display: grid;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .kpi-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: 2fr 1fr; }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .kpi {
+        padding: 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border-left: 4px solid var(--accent);
+        transition: border-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .kpi:hover {
+        border-color: var(--accent-strong);
+        transform: translateY(-1px);
+    }
+
+    .kpi-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+        background: rgba(67,198,255,0.14);
+        color: var(--accent);
+    }
+
+    .kpi-val { font-size: 1.8rem; font-weight: 800; color: white; }
+    .kpi-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .card {
+        padding: 1.6rem;
+        margin-bottom: 1.5rem;
+        backdrop-filter: blur(16px);
+    }
+
+    .card-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        padding-bottom: 0.95rem;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+
+    th,
+    td {
+        padding: 0.95rem 1rem;
+        text-align: left;
+    }
+
+    th {
+        color: #9cb7d9;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+        font-weight: 700;
+    }
+
+    td {
+        color: #cbd5e1;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    tr:hover td { background: rgba(67,198,255,0.06); }
+
+    .alert {
+        padding: 1rem 1.2rem;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .alert-warn { display: flex; background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.24); color: var(--warning); }
+    .alert-err { display: flex; background: rgba(251,113,133,0.12); border: 1px solid rgba(251,113,133,0.24); color: var(--danger); }
+
+    .arch-flow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        padding: 0.75rem 0;
+    }
+
+    .arch-node {
+        text-align: center;
+        min-width: 92px;
+    }
+
+    .arch-icon {
+        width: 56px;
+        height: 56px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        font-size: 1.5rem;
+        margin: 0 auto 0.4rem;
+        color: var(--accent);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .arch-icon:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 20px rgba(67,198,255,0.12);
+    }
+
+    .arch-lbl { font-size: 0.78rem; font-weight: 600; color: #d4d8f2; }
+    .arch-status { font-size: 0.72rem; font-weight: 700; margin-top: 0.18rem; }
+    .arch-status.ok { color: #4ade80; }
+    .arch-status.warn { color: var(--warning); }
+    .arch-status.err { color: var(--danger); }
+
+    .arch-arrow { color: #8b93a6; font-size: 1.2rem; padding: 0 0.35rem; }
+
+    .btn-sm { padding: 0.45rem 0.9rem; font-size: 0.84rem; }
+    .sim-btns { display: flex; flex-direction: column; gap: 0.65rem; }
+
+    .arch-icon.offline { background: rgba(251,113,133,0.12); border-color: rgba(251,113,133,0.22); color: var(--danger); }
+
+    @media (max-width: 980px) {
+      .top-bar { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .kpi-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      body { flex-direction: column; }
+    }
+
+    @media (max-width: 640px) {
+      .sidebar { padding: 1.2rem; }
+      .main { padding: 1.2rem; }
+      .btn { width: 100%; justify-content: center; }
+      .kpi-grid-5, .kpi-grid { grid-template-columns: 1fr; }
+    }
 </style>
 </head>
 <body>
         <div class="sidebar" style="flex-shrink: 0;">
-        <h2><i class="ph ph-heartbeat" style="font-size:1.3rem;"></i> HIS Distribuido</h2>
+        <h2><i class="ph ph-heartbeat" style="font-size:1.3rem;color:#a78bfa;"></i> ClinixFlow</h2>
         <a href="/" class="nav-item active"><i class="ph ph-squares-four"></i> Dashboard</a>
         <a href="/registro-paciente" class="nav-item"><i class="ph ph-user-plus"></i> Registro Paciente</a>
         <a href="/carga-hc" class="nav-item"><i class="ph ph-file-text"></i> Carga HC</a>
         <a href="/consulta-hc" class="nav-item"><i class="ph ph-magnifying-glass"></i> Consulta HC</a>
-        <div style="margin-top:auto;padding-top:1rem;border-top:1px solid #1e293b">
-            <div id="user-info" style="font-size:.85rem;color:#94a3b8;margin-bottom:.8rem;padding:.5rem; line-height: 1.4;">—</div>
-            <button onclick="logout()" class="btn btn-outline" style="width:100%;color:#ef4444;border:1px solid #fca5a5;justify-content:center;"><i class="ph ph-sign-out"></i> Cerrar sesión</button>
+        <div style="margin-top:auto;padding-top:1rem;border-top:1px solid #27272a">
+            <div id="user-info" style="font-size:.85rem;color:#71717a;margin-bottom:.8rem;padding:.5rem; line-height: 1.4;">—</div>
+            <button onclick="logout()" class="btn btn-outline" style="width:100%;color:#f87171;border:1px solid rgba(239,68,68,0.3);justify-content:center;"><i class="ph ph-sign-out"></i> Cerrar sesión</button>
         </div>
     </div>
     <div class="main">
   <div class="top-bar">
-    <h1>Command Center Enterprise</h1>
+    <h1>Centro de Control</h1>
     <div style="display:flex; gap:1rem; align-items:center;">
-        <a href="http://localhost:3000" target="_blank" class="btn btn-outline" style="color:#d97706; border-color:#fcd34d; background:#fffbeb; text-decoration:none; padding:0.4rem 0.8rem; border-radius:6px; font-weight:600; font-size:0.85rem;"><i class="ph ph-chart-bar"></i> 📊 Ver Grafana</a>
+        <a href="http://localhost:3000" target="_blank" class="btn btn-outline" style="color:#fbbf24; border-color:rgba(234,179,8,0.3); background:rgba(234,179,8,0.08); text-decoration:none; padding:0.4rem 0.8rem; border-radius:8px; font-weight:600; font-size:0.85rem;"><i class="ph ph-chart-bar"></i> 📊 Ver Grafana</a>
         <div id="mode-badge" class="badge b-ok" style="font-size:.8rem;padding:.3rem .8rem">● SISTEMA HÍBRIDO NORMAL</div>
     </div>
   </div>
 
   <!-- Sede activa -->
   <div class="sede-bar">
-    <div style="display:flex;align-items:center;gap:.5rem;color:var(--text);font-weight:600;font-size:.9rem">
+    <div style="display:flex;align-items:center;gap:.5rem;color:#a1a1aa;font-weight:600;font-size:.9rem">
       📍 Nodo activo para operaciones:
     </div>
     <div class="sede-pills" id="globalSedeSelector">
@@ -141,7 +413,7 @@ tr:hover td{background:#fafaf9}
     <div class="kpi"><div class="kpi-icon blue" id="icon-bogota">🏥</div><div><div class="kpi-val" id="k-bogota">0</div><div class="kpi-lbl">Pacientes Bogotá</div></div></div>
     <div class="kpi"><div class="kpi-icon blue" id="icon-medellin">🏥</div><div><div class="kpi-val" id="k-medellin">0</div><div class="kpi-lbl">Pacientes Medellín</div></div></div>
     <div class="kpi"><div class="kpi-icon green">☁️</div><div><div class="kpi-val" id="k-synced-db">0</div><div class="kpi-lbl" title="Pacientes con estado SYNCED en base de datos local">Pacientes SYNCED en BD</div></div></div>
-    <div class="kpi" style="border-color:#93c5fd;background:#eff6ff"><div class="kpi-icon blue">🌐</div><div><div class="kpi-val" id="k-cloud-fhir">0</div><div class="kpi-lbl" title="Pacientes reales creados en HAPI FHIR">Pacientes en Cloud FHIR</div></div></div>
+    <div class="kpi" style="border-color:#8b5cf6;background:rgba(139,92,246,0.06)"><div class="kpi-icon blue">🌐</div><div><div class="kpi-val" id="k-cloud-fhir">0</div><div class="kpi-lbl" title="Pacientes reales creados en HAPI FHIR">Pacientes en Cloud FHIR</div></div></div>
   </div>
 
   <!-- KPIs row 2: outbox -->
@@ -195,71 +467,71 @@ tr:hover td{background:#fafaf9}
   </div>
 
   <div style="margin-bottom: 2rem;">
-    <h3 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.1rem;"><i class="ph ph-squares-four"></i> Estado Outbox por Nodo</h3>
+    <h3 style="margin-bottom: 1rem; color: #d4d4d8; font-size: 1.1rem;"><i class="ph ph-squares-four"></i> Estado Outbox por Nodo</h3>
     <div class="grid-3" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
       <div class="card" id="card-sincelejo">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 1rem;">
-          <h4 style="margin: 0; color: #0f172a;"><i class="ph ph-map-pin"></i> Nodo Sincelejo</h4>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #27272a; padding-bottom: 0.5rem; margin-bottom: 1rem;">
+          <h4 style="margin: 0; color: #fafafa;"><i class="ph ph-map-pin"></i> Nodo Sincelejo</h4>
           <span class="badge b-ok" id="node-st-sincelejo">OK</span>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Pendientes</span>
+          <span style="color: #71717a;">Pendientes</span>
           <strong id="node-pend-sincelejo">0</strong>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Procesados</span>
+          <span style="color: #71717a;">Procesados</span>
           <strong id="node-proc-sincelejo">0</strong>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Fallidos</span>
+          <span style="color: #71717a;">Fallidos</span>
           <strong id="node-fail-sincelejo">0</strong>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid #e2e8f0; padding-top: 0.5rem; margin-top: 0.5rem;">
-          <span style="color: #64748b;">Último evento:</span>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid #27272a; padding-top: 0.5rem; margin-top: 0.5rem;">
+          <span style="color: #71717a;">Último evento:</span>
           <span id="node-last-sincelejo">N/A</span>
         </div>
       </div>
       <div class="card" id="card-bogota">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 1rem;">
-          <h4 style="margin: 0; color: #0f172a;"><i class="ph ph-map-pin"></i> Nodo Bogotá</h4>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #27272a; padding-bottom: 0.5rem; margin-bottom: 1rem;">
+          <h4 style="margin: 0; color: #fafafa;"><i class="ph ph-map-pin"></i> Nodo Bogotá</h4>
           <span class="badge b-ok" id="node-st-bogota">OK</span>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Pendientes</span>
+          <span style="color: #71717a;">Pendientes</span>
           <strong id="node-pend-bogota">0</strong>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Procesados</span>
+          <span style="color: #71717a;">Procesados</span>
           <strong id="node-proc-bogota">0</strong>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Fallidos</span>
+          <span style="color: #71717a;">Fallidos</span>
           <strong id="node-fail-bogota">0</strong>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid #e2e8f0; padding-top: 0.5rem; margin-top: 0.5rem;">
-          <span style="color: #64748b;">Último evento:</span>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid #27272a; padding-top: 0.5rem; margin-top: 0.5rem;">
+          <span style="color: #71717a;">Último evento:</span>
           <span id="node-last-bogota">N/A</span>
         </div>
       </div>
       <div class="card" id="card-medellin">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 1rem;">
-          <h4 style="margin: 0; color: #0f172a;"><i class="ph ph-map-pin"></i> Nodo Medellín</h4>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #27272a; padding-bottom: 0.5rem; margin-bottom: 1rem;">
+          <h4 style="margin: 0; color: #fafafa;"><i class="ph ph-map-pin"></i> Nodo Medellín</h4>
           <span class="badge b-ok" id="node-st-medellin">OK</span>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Pendientes</span>
+          <span style="color: #71717a;">Pendientes</span>
           <strong id="node-pend-medellin">0</strong>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Procesados</span>
+          <span style="color: #71717a;">Procesados</span>
           <strong id="node-proc-medellin">0</strong>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-          <span style="color: #64748b;">Fallidos</span>
+          <span style="color: #71717a;">Fallidos</span>
           <strong id="node-fail-medellin">0</strong>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid #e2e8f0; padding-top: 0.5rem; margin-top: 0.5rem;">
-          <span style="color: #64748b;">Último evento:</span>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; border-top: 1px solid #27272a; padding-top: 0.5rem; margin-top: 0.5rem;">
+          <span style="color: #71717a;">Último evento:</span>
           <span id="node-last-medellin">N/A</span>
         </div>
       </div>
@@ -293,7 +565,7 @@ tr:hover td{background:#fafaf9}
           <button class="btn btn-outline" onclick="simCaida('Bogotá')">⚡ Caída Bogotá</button>
           <button class="btn btn-outline" onclick="simCaida('Medellín')">⚡ Caída Medellín</button>
           <button class="btn btn-outline" onclick="simCaida('Cloud')">🌩️ Caída Cloud</button>
-          <button class="btn btn-outline" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534" onclick="simRestaurar()">✅ Restaurar Todo</button>
+          <button class="btn btn-outline" style="background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:#4ade80" onclick="simRestaurar()">✅ Restaurar Todo</button>
         </div>
       </div>
       
@@ -327,7 +599,7 @@ tr:hover td{background:#fafaf9}
     }
     const user = JSON.parse(localStorage.getItem('his_user') || '{}');
     const info = document.getElementById('user-info');
-    if(info) info.innerHTML = `<strong style="color:#94a3b8">${user.name||user.username||'—'}</strong><br>${user.role||''}`;
+    if(info) info.innerHTML = `<strong style="color:#a78bfa">${user.name||user.username||'—'}</strong><br>${user.role||''}`;
   } catch(e) {
     window.location.replace('/login');
   }

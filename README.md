@@ -1,405 +1,535 @@
-# 🏥 HIS Distribuido v3.0
-## Sistema de Historia Clínica Distribuida — Proyecto Académico Sistemas Distribuidos
+# 🏥 ClinixFlow — Historia Clínica Distribuida
 
-[![Docker](https://img.shields.io/badge/Docker-Compose-blue)](https://docs.docker.com/compose/)
-[![FHIR](https://img.shields.io/badge/HL7-FHIR%20R4-orange)](https://hl7.org/fhir/R4/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
-[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3--management-orange)](https://www.rabbitmq.com/)
+> **Sistema distribuido de gestión de historia clínica electrónica**, construido sobre una arquitectura de microservicios con mensajería asíncrona, base de datos fragmentada horizontalmente y estándar FHIR R4.
 
 ---
 
-## 📋 Descripción
+## 📋 Tabla de Contenidos
 
-Sistema distribuido de historia clínica electrónica que implementa una arquitectura **hub-and-spoke** con 3 nodos geográficos (Sincelejo, Bogotá, Medellín) y un Cloud Core centralizado (HAPI FHIR R4 + RabbitMQ). Diseñado para demostrar conceptos clave de sistemas distribuidos:
+- [Descripción General](#-descripción-general)
+- [Arquitectura](#-arquitectura)
+- [Stack Tecnológico](#-stack-tecnológico)
+- [Estructura del Proyecto](#-estructura-del-proyecto)
+- [Servicios y Puertos](#-servicios-y-puertos)
+- [Base de Datos Distribuida](#-base-de-datos-distribuida)
+- [Integración FHIR R4](#-integración-fhir-r4)
+- [Monitoreo](#-monitoreo)
+- [Despliegue Rápido](#-despliegue-rápido)
+- [Variables de Entorno](#-variables-de-entorno)
+- [API Reference](#-api-reference)
+- [Tolerancia a Fallos](#-tolerancia-a-fallos)
+- [Comandos Make](#-comandos-make)
 
-- **Sharding horizontal** de PostgreSQL por sede geográfica
-- **Consistencia eventual** mediante Outbox Pattern + RabbitMQ
-- **Interoperabilidad HL7 FHIR R4** como formato de intercambio universal
-- **Tolerancia a fallos** con circuit-breaker y resincronización automática
-- **Observabilidad** completa con Prometheus + Grafana
-- **Seguridad** con JWT HS256 en API Gateway
+---
+
+## 🌐 Descripción General
+
+**ClinixFlow** es un sistema de Historia Clínica Electrónica (HCE) de arquitectura distribuida diseñado para entornos hospitalarios multi-sede. Sus características principales son:
+
+- 📡 **Microservicios desacoplados** — Gateway, Patient, Clinical y Sync Service.
+- 🗄️ **Fragmentación horizontal (sharding)** — 3 nodos PostgreSQL con enrutamiento por `documento_id`.
+- 🐇 **Mensajería asíncrona** — RabbitMQ con patrón Outbox + idempotencia.
+- 🏥 **Estándar FHIR R4** — Integración completa con HAPI FHIR Server.
+- 📊 **Observabilidad** — Prometheus + Grafana con dashboards en tiempo real.
+- 🔐 **Autenticación JWT** — Middleware en el API Gateway.
 
 ---
 
 ## 🏗️ Arquitectura
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        CAPA DE PRESENTACIÓN                          │
-│   Browser → http://localhost:8001                                     │
-│   Login JWT  |  Dashboard  |  Registro  |  Carga HC  |  Consulta    │
-└──────────────────────────┬──────────────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────────────┐
-│                    API GATEWAY (FastAPI :8000)                        │
-│   JWT Auth Middleware  |  /api/v1/auth/login  |  Reverse Proxy       │
-│   Métricas Prometheus  |  Dashboard Status    |  Nodos State         │
-└──────┬────────────────┬──────────────────────┬────────────────────┘
-       │                │                      │
-┌──────▼──────┐  ┌──────▼──────┐  ┌───────────▼────────────┐
-│ patient-    │  │ clinical-   │  │     sync-service        │
-│ service     │  │ service     │  │  Outbox Poller          │
-│ :8002       │  │ :8003       │  │  RabbitMQ Consumer      │
-│ FHIR CRUD   │  │ 3-node shard│  │  HAPI FHIR Publisher    │
-└──────┬──────┘  └──────┬──────┘  └───────────┬────────────┘
-       │                │                      │
-       │    ┌───────────┴──────────────────────┤
-       │    │       PostgreSQL Shards          │
-       │    │  pg_nodo1 (Sincelejo :5432)      │
-       │    │  pg_nodo2 (Bogotá    :5433)      │
-       │    │  pg_nodo3 (Medellín  :5434)      │
-       │    └──────────────────────────────────┘
-       │
-       │    ┌──────────────────────────────────┐
-       └───►│      CLOUD CORE                  │
-            │  HAPI FHIR R4  :8080             │
-            │  RabbitMQ      :5672 / :15672    │
-            │  PostgreSQL cloud_pg             │
-            └──────────────────────────────────┘
+                        ┌─────────────────────────────────────────────────┐
+                        │              Navegador / Cliente                 │
+                        └───────────────────┬─────────────────────────────┘
+                                            │ HTTP :8001
+                        ┌───────────────────▼─────────────────────────────┐
+                        │           API Gateway (FastAPI)                  │
+                        │   • JWT Auth Middleware                          │
+                        │   • Proxy a microservicios                      │
+                        │   • Prometheus /metrics                          │
+                        └──────┬───────────────────┬───────────────────────┘
+                               │                   │
+              ┌────────────────▼───┐    ┌──────────▼──────────────┐
+              │  Patient Service   │    │   Clinical Service       │
+              │  (FastAPI :8002)   │    │   (FastAPI :8003)        │
+              │  • CRUD Pacientes  │    │   • Atenciones           │
+              │  • FHIR Patient    │    │   • Diagnósticos         │
+              └──────────┬─────────┘    │   • Tecnologías salud    │
+                         │              └────────────┬──────────────┘
+                         │  RabbitMQ                 │
+              ┌──────────▼───────────────────────────▼──────────────┐
+              │              Sync Service (FastAPI :8004)             │
+              │   • Consumers: patient / clinical / sync             │
+              │   • Outbox Poller (idempotencia)                     │
+              │   • Sincronización entre nodos                       │
+              └──────────────────────────────────────────────────────┘
 
-Observabilidad:
-  Prometheus :9090  ←  9 scrapers (gateway, patient, clinical, sync,
-                         rabbitmq, pg-exporter × 3, prometheus)
-  Grafana    :3000  →  Dashboard "HIS Distribuido Overview"
+              ┌──────────────────────────────────────────────────────┐
+              │             HAPI FHIR Server (:8080)                 │
+              │   • Estándar HL7 FHIR R4                             │
+              │   • Recursos: Patient, Encounter, Observation…       │
+              └──────────────────────────────────────────────────────┘
+
+              ┌──────────┐   ┌──────────┐   ┌──────────┐
+              │ pg_nodo1 │   │ pg_nodo2 │   │ pg_nodo3 │
+              │  :5433   │   │  :5434   │   │  :5435   │
+              │  doc_id  │   │  doc_id  │   │  doc_id  │
+              │  < 4B    │   │ 4B – 7B  │   │  ≥ 7B    │
+              └──────────┘   └──────────┘   └──────────┘
 ```
+
+### Patrón de Fragmentación (Sharding)
+
+Los datos se distribuyen entre los 3 nodos **por rango de `documento_id`**:
+
+| Nodo | Rango documento_id | Puerto |
+|------|-------------------|--------|
+| `pg_nodo1` | `< 4,000,000,000` | 5433 |
+| `pg_nodo2` | `4,000,000,000 – 6,999,999,999` | 5434 |
+| `pg_nodo3` | `≥ 7,000,000,000` | 5435 |
+
+El middleware de enrutamiento en `middleware.py` selecciona el nodo correcto de forma automática en cada operación de lectura/escritura.
 
 ---
 
-## 🐳 Servicios Docker
+## 🛠️ Stack Tecnológico
 
-| Servicio | Imagen / Build | Puerto | Función |
-|---|---|---|---|
-| `gateway-service` | FastAPI build | **8001** | API Gateway, JWT, Frontend, Métricas |
-| `patient-service` | FastAPI build | 8002 | CRUD Pacientes, FHIR Client |
-| `clinical-service` | FastAPI build | 8003 | HC, Sharding 3 nodos |
-| `sync-service` | FastAPI build | 8004 | Outbox Poller, RabbitMQ Consumer |
-| `hapi-fhir` | hapiproject/hapi | **8080** | FHIR R4 Cloud Core |
-| `rabbitmq` | rabbitmq:3-management | 5672/15672 | Message Broker |
-| `pg_nodo1` | postgres:16-alpine | 5432 | Shard Sincelejo |
-| `pg_nodo2` | postgres:16-alpine | 5433 | Shard Bogotá |
-| `pg_nodo3` | postgres:16-alpine | 5434 | Shard Medellín |
-| `prometheus` | prom/prometheus | **9090** | Métricas / Scraping |
-| `grafana` | grafana/grafana | **3000** | Dashboards |
-| `postgres-exporter-nodo1/2/3` | wrouesnel/postgres_exporter | 9187-9189 | PostgreSQL → Prometheus |
+| Capa | Tecnología |
+|------|-----------|
+| **API Gateway** | FastAPI 0.109 + JWT + Prometheus Instrumentator |
+| **Microservicios** | FastAPI (Patient, Clinical, Sync) |
+| **Base de datos** | PostgreSQL 15 × 3 nodos (sharding horizontal) |
+| **Mensajería** | RabbitMQ 3 (exchanges, consumers, outbox) |
+| **FHIR** | HAPI FHIR Server (hapiproject/hapi:latest) — HL7 R4 |
+| **Monitoreo** | Prometheus + Grafana + Postgres Exporter × 3 |
+| **Frontend** | HTML/CSS/JS (dark mode, NexoClínico theme) |
+| **Contenedores** | Docker Compose v3 |
+| **Lenguaje** | Python 3.11+ |
 
 ---
 
-## 🚀 Cómo ejecutar
-
-### Prerrequisitos
-- Docker Engine ≥ 24.x
-- Docker Compose plugin ≥ 2.x
-- 6 GB RAM libre (HAPI FHIR usa ~2 GB de JVM)
-- Puertos libres: 8001, 8002, 8003, 8004, 8080, 5672, 15672, 9090, 3000
-
-### Inicio rápido
-
-```bash
-# Clonar el repositorio
-git clone <repo-url>
-cd historia-clinica-distribuida
-
-# Levantar todo (primera vez tarda ~3-5 min por descarga de imágenes y compilación JVM)
-docker compose up -d
-
-# Verificar estado
-docker compose ps
-
-# Ver logs
-docker compose logs -f gateway-service
-docker compose logs -f hapi-fhir
-```
-
-### Verificar que todo está corriendo
-
-```bash
-# Gateway (debe responder 200)
-curl http://localhost:8001/health
-
-# HAPI FHIR (puede tardar 2-3 min en estar listo)
-curl http://localhost:8080/fhir/metadata | python3 -m json.tool | grep fhirVersion
-
-# Métricas Outbox
-curl -s http://localhost:8001/metrics | grep his_outbox
-```
-
-### Acceder al sistema
-
-| Servicio | URL | Credenciales |
-|---|---|---|
-| 🏥 **Dashboard** | http://localhost:8001/ | admin / admin123 |
-| 🔐 **Login** | http://localhost:8001/login | admin / admin123 |
-| 📊 **Grafana** | http://localhost:3000/ | admin / admin |
-| 📈 **Prometheus** | http://localhost:9090/ | — |
-| 🐇 **RabbitMQ** | http://localhost:15672/ | guest / guest |
-| 🌐 **HAPI FHIR** | http://localhost:8080/ | — |
-| 📖 **API Docs** | http://localhost:8001/docs | — |
-
----
-
-## 👤 Usuarios de demostración
-
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `admin` | `admin123` | Administrador del sistema |
-| `medico` | `medico123` | Médico tratante |
-| `enfermera` | `enfermera123` | Personal de enfermería |
-
----
-
-## 🎬 Flujo de demostración (15 minutos)
-
-### 1. Registro de paciente (Sincelejo)
-1. Abrir http://localhost:8001/ → redirige a login
-2. Ingresar con `admin / admin123`
-3. Dashboard: verificar 3 nodos ACTIVOS y HAPI FHIR conectado
-4. Ir a **Registro Paciente** → seleccionar sede **Sincelejo**
-5. Llenar datos del paciente → Guardar → el KPI de Sincelejo incrementa
-
-### 2. Carga de Historia Clínica con Triage
-1. Ir a **Carga Historia Clínica**
-2. Buscar el paciente registrado por cédula
-3. Llenar bloque de **Triage**: sistema Colombia 5 niveles, signos vitales
-4. Clic en **Sugerir Nivel de Triage** → algoritmo automático asigna nivel
-5. Llenar Encounter, CIE-10, prescripción → **Guardar y Sincronizar**
-
-### 3. Interoperabilidad cross-sede (Bogotá importa de Sincelejo)
-1. Ir a **Consulta HC** → seleccionar sede **Bogotá**
-2. Buscar el paciente de Sincelejo → aparece como "remoto"
-3. Clic en **Importar desde HAPI FHIR** → el paciente y su HC aparecen en Bogotá
-4. Ir al detalle del paciente → timeline completo con Encounter, Observations, Conditions
-
-### 4. Simulación de tolerancia a fallos
-1. En el Dashboard → Panel Simulación → **Caída Sincelejo**
-2. Intentar crear paciente en Sincelejo → error controlado (nodo offline)
-3. Crear paciente en Bogotá → funciona sin problema
-4. Dashboard: eventos de Sincelejo quedan en **PENDING** en el Outbox
-5. **Restaurar Todo** → Outbox poller reenvía automáticamente en 5 segundos
-6. Verificar en Grafana: métricas de pending bajaron a 0
-
----
-
-## 📡 Endpoints principales
-
-### Autenticación
-```
-POST /api/v1/auth/login       # { username, password } → { access_token }
-```
-
-### Sistema
-```
-GET  /health                  # Estado del gateway
-GET  /api/dashboard/status    # KPIs: pacientes por sede, outbox totals, nodes state
-GET  /metrics                 # Prometheus metrics
-```
-
-### Pacientes
-```
-POST /api/v1/patient/                    # Crear paciente
-GET  /api/v1/patient/search/{documento}  # Buscar por cédula
-GET  /api/v1/patient/{id}               # Obtener por ID
-POST /api/v1/patient/import             # Importar cross-sede desde FHIR
-GET  /api/v1/patient/health/fhir        # Estado conexión HAPI FHIR
-```
-
-### Historia Clínica
-```
-POST /api/clinical-records                      # Registrar HC completa
-POST /api/v1/clinical/encounter                 # Solo Encounter
-GET  /api/v1/clinical/health/distributed        # Estado 3 nodos BD
-```
-
-### Administración
-```
-POST /api/v1/admin/outbox/process-pending       # Procesar outbox manualmente
-GET  /api/v1/admin/dashboard/recent-events      # Eventos recientes
-```
-
-### Control de nodos (demo)
-```
-POST /api/nodes/{sede}/fail     # Simular caída de nodo
-POST /api/nodes/{sede}/restore  # Restaurar nodo
-POST /api/cloud/fail            # Simular caída Cloud FHIR
-POST /api/cloud/restore         # Restaurar Cloud
-GET  /api/nodes/status          # Estado de todos los nodos
-```
-
-### HAPI FHIR (directo :8080)
-```
-GET  /fhir/metadata             # Capability Statement R4
-GET  /fhir/Patient              # Todos los pacientes
-GET  /fhir/Patient/{id}         # Por ID
-GET  /fhir/Encounter?_summary=count
-GET  /fhir/Observation?_summary=count
-GET  /fhir/Condition?_summary=count
-GET  /fhir/MedicationRequest?_summary=count
-```
-
----
-
-## 📊 Observabilidad
-
-### Prometheus
-- URL: http://localhost:9090
-- 9 scrapers configurados: gateway, patient, clinical, sync, rabbitmq, pg-exporter×3, prometheus
-- Métricas custom `his_outbox_*` con labels por nodo
-
-### Grafana
-- URL: http://localhost:3000 (admin/admin)
-- Dashboard "HIS Distribuido Overview" auto-provisionado con:
-  - Outbox: pending/processed/failed totals
-  - Pending by node (Sincelejo/Bogotá/Medellín)
-  - HTTP Request rate por servicio
-  - RabbitMQ queue metrics
-
-### Métricas personalizadas (gateway)
-```
-his_outbox_pending_total          # Total eventos pendientes
-his_outbox_processed_total        # Total procesados
-his_outbox_failed_total           # Total fallidos
-his_outbox_pending_by_node{node}  # Pendientes por sede
-his_outbox_failed_by_node{node}   # Fallidos por sede
-his_outbox_last_sync_timestamp    # Último sync exitoso (epoch)
-```
-
----
-
-## 🔄 Outbox Pattern — Consistencia Eventual
-
-El sistema implementa el **Transactional Outbox Pattern** para garantizar consistencia eventual entre los nodos locales y el Cloud FHIR:
-
-```
-Operación clínica
-      │
-      ▼
-INSERT en tabla local (historia_clinica) ─┐
-INSERT en event_outbox (status=pending)   │  ← Transacción atómica
-      │                                   │
-      ▼
-OutboxPoller (cada 5s)
-      │
-      ├─ Cloud disponible?
-      │      ├─ SÍ → publish to RabbitMQ → SyncService → HAPI FHIR
-      │      │           → mark status=processed
-      │      └─ NO → mantiene status=pending → retry en 5s
-      │
-      └─ CircuitBreaker: si 3 fallos consecutivos → OPEN 30s → no intenta
-```
-
-**Garantías:**
-- At-least-once delivery (idempotency check via event_id)
-- Persistencia de eventos aunque el proceso reinicie
-- Métricas observables en Prometheus/Grafana
-
----
-
-## ⚡ Tolerancia a Fallos
-
-### Caída de nodo local (shards BD)
-- Clinical service ejecuta queries en los 3 nodos; si uno falla, continúa con los demás
-- Los eventos del nodo caído quedan en `event_outbox` con status=pending
-- Al restaurar el nodo, el OutboxPoller reenvía automáticamente
-
-### Caída del Cloud FHIR / RabbitMQ
-- El sync_agent implementa un **circuit-breaker real** (`circuit_breaker.py`):
-  - `CLOSED` (normal): forward inmediato
-  - `OPEN` (3 fallos): espera 30s sin intentar
-  - `HALF-OPEN`: intenta 1 request de prueba
-- Los eventos quedan en `sync_agent_outbox` y se reintentan automáticamente
-
-### Simulación de fallos (demo)
-El endpoint `POST /api/nodes/{sede}/fail` simula el fallo a nivel lógico (plano de datos) sin detener contenedores, ideal para demostración en tiempo real. El outbox real sigue funcionando en background.
-
----
-
-## 🔒 Seguridad
-
-- **JWT HS256** en todos los endpoints protegidos
-- `JWTAuthMiddleware` en el API Gateway intercepta todas las rutas
-- Rutas públicas: `/login`, `/health`, `/metrics`, `/api/v1/auth/login`
-- Token expira en **8 horas**
-
-> ⚠️ Las credenciales en este repositorio son exclusivamente para **demo académico**. En producción usar OAuth2/OpenID Connect (Keycloak, Auth0) y variables de entorno seguras.
-
----
-
-## ⚠️ Limitaciones documentadas (Trabajo Futuro)
-
-| Limitación | Justificación de Diseño | Trabajo Futuro |
-|---|---|---|
-| **1 HAPI FHIR Cloud Core** (no 3 instancias FHIR) | Arquitectura hub-and-spoke intencional: estándar en redes de salud colombianas (similar a RNEC como repositorio central). Los nodos locales tienen autonomía operativa. | Federación FHIR: 3 servidores FHIR con replicación bi-direccional |
-| **Sharding por sede** (no replicación WAL) | El sharding horizontal por rango de documento_id es estrategia legítima de distribución. La consistencia entre nodos se delega al Outbox + HAPI FHIR como fuente de verdad. | PostgreSQL Patroni/Repmgr para réplicas con failover automático |
-| **Simulación visual de fallos** (no detención real de contenedor) | La simulación de plano lógico es controlada y reproducible para demo. El comportamiento real (circuit-breaker, outbox retry) opera en paralelo. | Integración con Docker API para detención real de contenedores |
-| **OAuth2 incompleto** | JWT HS256 provee autenticación suficiente para demo académico. OAuth2 requeriría un IdP externo (Keycloak). | Keycloak + PKCE + roles clínicos RBAC |
-| **Catálogo CIE-10 limitado** | 10 códigos frecuentes suficientes para demostración. | Integración con base de datos CIE-10 completa (71,000+ códigos) |
-
----
-
-## 📁 Estructura del proyecto
+## 📁 Estructura del Proyecto
 
 ```
 historia-clinica-distribuida/
-├── docker-compose.yml           # Orquestación principal (17 servicios)
-├── .env.example                 # Variables de entorno de referencia
-├── Makefile                     # Comandos útiles
-├── database/                    # Schemas SQL de inicialización
-│   ├── nodo_schema.sql
-│   └── events/init-events.sh
+├── app.py                          # App principal FastAPI (standalone / desarrollo)
+├── middleware.py                   # Middleware de sharding y multi-nodo
+├── docker-compose.yml              # Orquestación completa
+├── Makefile                        # Comandos de operación
+├── Dockerfile                      # Imagen del app standalone
+│
+├── backend/                        # Módulo FHIR backend
+│   └── fhir_app/
+│       ├── models/                 # Modelos de datos Pydantic
+│       ├── services/               # FHIRService (HTTP a HAPI FHIR)
+│       └── transformers/           # Transformación datos → recursos FHIR
+│
+├── services/                       # Microservicios independientes
+│   ├── gateway_service/            # API Gateway (JWT, proxy, métricas)
+│   ├── patient_service/            # Gestión de pacientes + FHIR
+│   ├── clinical_service/           # Atenciones, diagnósticos, egresos
+│   └── sync_service/               # Bus de eventos RabbitMQ + Outbox
+│
+├── database/
+│   ├── nodo1.sql                   # Esquema nodo 1
+│   ├── nodo2.sql                   # Esquema nodo 2
+│   ├── nodo3.sql                   # Esquema nodo 3
+│   ├── init-pg_nodo1.sh            # Init script nodo 1
+│   └── events/                     # Scripts de eventos/outbox
+│
 ├── frontend/
-│   └── templates/               # HTML pages
-│       ├── login.html           # Página de autenticación JWT
-│       ├── index.html           # Dashboard Command Center
-│       ├── registro-paciente.html
-│       ├── carga-hc.html        # HC + Triage 5 niveles
-│       ├── consulta-hc.html
-│       └── detalle-paciente.html
-├── services/
-│   ├── gateway_service/         # API Gateway + JWT + Frontend Server
-│   ├── patient_service/         # CRUD Pacientes + FHIR Client
-│   ├── clinical_service/        # Historia Clínica + Sharding 3 nodos
-│   ├── sync_service/            # Outbox Poller + RabbitMQ Consumer
-│   └── sync_agent/              # Bridge Local → Cloud (circuit-breaker)
-├── hybrid-deployment/           # Compose para despliegue multi-host real
-│   ├── docker-compose.cloud.yml # Stack Cloud (HAPI FHIR, RabbitMQ cloud)
-│   └── docker-compose.local.yml # Stack Local por sede
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── paper_ieee.md            # Paper IEEE formato académico
-│   ├── HIS_Distribuido.postman_collection.json
-│   └── screenshots/             # Evidencias visuales
-└── monitoring/                  # Prometheus + Grafana config
-    ├── prometheus/prom.yml
-    └── grafana/dashboards/his_overview.json
+│   ├── templates/                  # Páginas HTML del sistema
+│   │   ├── login.html              # Autenticación (NexoClínico dark theme)
+│   │   ├── index.html              # Dashboard principal
+│   │   ├── registro-paciente.html  # Formulario de registro FHIR
+│   │   ├── consulta-hc.html        # Consulta de historias clínicas
+│   │   ├── detalle-paciente.html   # Detalle de paciente
+│   │   ├── carga-hc.html           # Carga masiva de HC (FIRH)
+│   │   └── firh.html               # Formulario FIRH
+│   └── static/                     # Assets estáticos
+│
+├── monitoring/
+│   ├── prometheus/
+│   │   └── prom.yml                # Configuración de scraping
+│   └── grafana/
+│       ├── dashboards/
+│       │   └── ClinixFlow.json     # Dashboard principal
+│       └── provisioning/           # Auto-provisioning de datasources
+│
+└── scripts/
+    ├── init-databases.sh           # Inicialización de DBs
+    └── verificar-docker.sh         # Verificación del cluster
 ```
 
 ---
 
-## 🛠️ Makefile — Comandos útiles
+## 🔌 Servicios y Puertos
+
+| Servicio | Container | Puerto Host | Descripción |
+|---------|-----------|-------------|-------------|
+| API Gateway | `gateway_service` | **8001** | Punto de entrada principal, JWT, proxy |
+| Patient Service | `patient_service` | **8002** | CRUD pacientes + integración FHIR |
+| Clinical Service | `clinical_service` | **8003** | Atenciones, diagnósticos, egresos |
+| Sync Service | `sync_service` | **8004** | Bus de eventos, consumers RabbitMQ |
+| HAPI FHIR | `hapi_fhir_server` | **8080** | Servidor HL7 FHIR R4 |
+| RabbitMQ | `rabbitmq` | **5672** / **15672** | Broker + UI de administración |
+| PostgreSQL Nodo 1 | `pg_nodo1` | **5433** | Shard doc_id < 4B |
+| PostgreSQL Nodo 2 | `pg_nodo2` | **5434** | Shard doc_id 4B–7B |
+| PostgreSQL Nodo 3 | `pg_nodo3` | **5435** | Shard doc_id ≥ 7B |
+| Prometheus | `prometheus` | **9090** | Recolección de métricas |
+| Grafana | `grafana` | **3000** | Dashboards de monitoreo |
+| PG Exporter Nodo 1 | `postgres_exporter_nodo1` | **9187** | Métricas PostgreSQL nodo 1 |
+| PG Exporter Nodo 2 | `postgres_exporter_nodo2` | **9188** | Métricas PostgreSQL nodo 2 |
+| PG Exporter Nodo 3 | `postgres_exporter_nodo3` | **9189** | Métricas PostgreSQL nodo 3 |
+
+---
+
+## 🗄️ Base de Datos Distribuida
+
+### Esquema de Tablas
+
+Cada nodo PostgreSQL contiene el mismo esquema relacional:
+
+```sql
+-- Paciente (tabla principal, clave de sharding)
+usuario          (documento_id PK, nombre_completo, fecha_nacimiento, sexo, ...)
+
+-- Atenciones médicas
+atencion         (atencion_id PK, documento_id FK, entidad_salud, fecha_ingreso, ...)
+
+-- Tecnologías en salud (medicamentos, procedimientos)
+tecnologia_salud (tecnologia_id UUID PK, atencion_id FK, descripcion_medicamento, ...)
+
+-- Diagnósticos
+diagnostico      (diagnostico_id PK, atencion_id FK, diagnostico_ingreso, ...)
+
+-- Egresos
+egreso           (egreso_id PK, atencion_id FK, fecha_salida, condicion_salida, ...)
+
+-- Profesionales de salud
+profesional_salud (id_personal_salud UUID PK, nombre, especialidad)
+```
+
+### Campos FIRH (57 campos)
+
+El sistema implementa el **Formulario de Información de Referencia Hospitalaria (FIRH)** con los 57 campos estipulados por la normativa colombiana, distribuidos en 6 módulos:
+
+| Módulo | # Campos | Descripción |
+|--------|----------|-------------|
+| `usuario` | 15 | Identificación del paciente |
+| `atencion` | 9 | Datos de ingreso y triage |
+| `tecnologia_salud` | 11 | Medicamentos y procedimientos |
+| `diagnostico` | 9 | Diagnósticos de ingreso/egreso |
+| `egreso` | 13 | Condiciones de salida |
+| `profesional_salud` | 3 | Datos del profesional |
+
+---
+
+## 🏥 Integración FHIR R4
+
+El sistema se integra con **HAPI FHIR Server** implementando el estándar HL7 FHIR R4:
+
+### Endpoints FHIR disponibles
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| `POST` | `/api/v1/fhir/patient` | Crear paciente (recurso FHIR Patient) |
+| `GET` | `/api/v1/fhir/patient/{id}` | Obtener paciente por ID FHIR |
+| `GET` | `/api/v1/fhir/patient/search/{identifier}` | Buscar por número de documento |
+| `GET` | `/api/v1/fhir/patients` | Listar pacientes (paginado) |
+| `GET` | `/api/v1/fhir/patients/search?q=` | Búsqueda por nombre o documento |
+| `GET` | `/api/v1/fhir/health` | Estado del servidor HAPI FHIR |
+
+### Transformación de datos
+
+```
+Formulario web (15 campos)
+        ↓  FHIRTransformer.to_fhir_patient()
+Recurso FHIR Patient (HL7 R4)
+        ↓  FHIRService.create_patient()
+HAPI FHIR Server → PostgreSQL (fhir_db en pg_nodo1)
+```
+
+---
+
+## 📊 Monitoreo
+
+### Grafana — Dashboard ClinixFlow
+
+- **URL:** http://localhost:3000 (usuario: `admin` / contraseña: `admin`)
+- Dashboard preconfigurado: `ClinixFlow.json`
+
+### Métricas custom del Outbox
+
+| Métrica | Tipo | Descripción |
+|---------|------|-------------|
+| `his_outbox_pending_total` | Gauge | Eventos pendientes de sincronización |
+| `his_outbox_processed_total` | Gauge | Eventos procesados exitosamente |
+| `his_outbox_failed_total` | Gauge | Eventos con error |
+| `his_outbox_pending_by_node` | Gauge | Pendientes por sede (Sincelejo/Bogotá/Medellín) |
+| `his_outbox_last_sync_timestamp` | Gauge | Timestamp del último sync |
+
+### Prometheus — URL: http://localhost:9090
+
+Recolecta métricas de:
+- Los 4 microservicios (`/metrics` via `prometheus-fastapi-instrumentator`)
+- Los 3 nodos PostgreSQL (via `postgres-exporter`)
+- RabbitMQ (via plugin `rabbitmq_prometheus` en puerto `15692`)
+
+---
+
+## 🚀 Despliegue Rápido
+
+### Prerrequisitos
+
+- Docker Engine 24+
+- Docker Compose v2.20+
+- 8 GB RAM disponible (recomendado)
+
+### 1. Clonar el repositorio
 
 ```bash
-make up          # docker compose up -d
-make down        # docker compose down (sin borrar volúmenes)
-make logs        # logs de todos los servicios
-make status      # docker compose ps
-make rebuild     # forzar reconstrucción de imágenes
-make fhir-check  # curl del FHIR /metadata
-make metrics     # curl de /metrics del gateway
+git clone https://github.com/tu-usuario/historia-clinica-distribuida.git
+cd historia-clinica-distribuida
+```
+
+### 2. Configurar variables de entorno
+
+```bash
+cp .env.example .env
+# Editar .env según el entorno si es necesario
+```
+
+### 3. Construir y levantar todos los servicios
+
+```bash
+docker compose up -d --build
+```
+
+O usando Make:
+
+```bash
+make build
+make up
+```
+
+### 4. Verificar que todos los servicios estén activos
+
+```bash
+make ps
+# o
+docker compose ps
+```
+
+Todos los servicios deben aparecer como `healthy` o `running`.
+
+### 5. Acceder al sistema
+
+| Interfaz | URL |
+|---------|-----|
+| 🖥️ Aplicación principal | http://localhost:8001 |
+| 🔐 Login | http://localhost:8001/login |
+| 📝 Registro de pacientes | http://localhost:8001/registro-paciente |
+| 📋 Consulta de HC | http://localhost:8001/consulta-hc |
+| 📊 Grafana | http://localhost:3000 |
+| 🐇 RabbitMQ Management | http://localhost:15672 |
+| 🏥 HAPI FHIR | http://localhost:8080/fhir |
+| 🔍 Prometheus | http://localhost:9090 |
+
+---
+
+## 🔧 Variables de Entorno
+
+| Variable | Valor por defecto | Descripción |
+|---------|-------------------|-------------|
+| `DATABASE_URL` | `postgresql://admin:admin@pg_nodo1:5432/historia_clinica` | Conexión a la base de datos principal |
+| `RABBITMQ_HOST` | `rabbitmq` | Host del broker de mensajes |
+| `FHIR_BASE_URL` | `http://hapi-fhir:8080/fhir` | URL del servidor HAPI FHIR |
+| `PATIENT_SERVICE_URL` | `http://patient-service:8002` | URL interna del Patient Service |
+| `CLINICAL_SERVICE_URL` | `http://clinical-service:8003` | URL interna del Clinical Service |
+| `USE_DOCKER_NAMES` | `false` | `true` para usar nombres de contenedor, `false` para localhost |
+| `AUTO_SYNC_ENABLED` | `true` | Habilitar el outbox poller automático |
+
+---
+
+## 📡 API Reference
+
+### Health Checks
+
+```bash
+# Gateway
+curl http://localhost:8001/health
+
+# Patient Service
+curl http://localhost:8002/health
+
+# Clinical Service
+curl http://localhost:8003/health
+
+# Sync Service
+curl http://localhost:8004/health
+```
+
+### Crear un paciente (FHIR)
+
+```bash
+curl -X POST http://localhost:8001/api/v1/fhir/patient \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <JWT_TOKEN>" \
+  -d '{
+    "documento_id": 1234567890,
+    "nombre_completo": "Juan Pérez López",
+    "fecha_nacimiento": "1990-05-15",
+    "sexo": "male",
+    "pais_nacionalidad": "Colombia",
+    "municipio_residencia": "Bogotá"
+  }'
+```
+
+### Listar pacientes (paginado)
+
+```bash
+curl "http://localhost:8001/api/v1/fhir/patients?page=1&size=10" \
+  -H "Authorization: Bearer <JWT_TOKEN>"
+```
+
+### Buscar por nombre o documento
+
+```bash
+curl "http://localhost:8001/api/v1/fhir/patients/search?q=Juan" \
+  -H "Authorization: Bearer <JWT_TOKEN>"
+```
+
+### Insertar registro FIRH
+
+```bash
+curl -X POST http://localhost:8001/api/firh/cargar \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <JWT_TOKEN>" \
+  -d '{
+    "tabla": "atencion",
+    "datos": {
+      "documento_id": 1234567890,
+      "entidad_salud": "Hospital General",
+      "fecha_ingreso": "2025-05-26T10:00:00",
+      "via_ingreso": "Urgencias",
+      "causa_atencion": "Dolor abdominal agudo"
+    }
+  }'
+```
+
+### Consultar estado de nodos
+
+```bash
+curl http://localhost:8001/api/nodes
 ```
 
 ---
 
-## 📚 Referencias técnicas
+## 🛡️ Tolerancia a Fallos
 
-- [HL7 FHIR R4 Specification](https://hl7.org/fhir/R4/)
-- [HAPI FHIR Server](https://hapifhir.io/)
-- [Transactional Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html)
-- [CAP Theorem — Brewer 2000](https://dl.acm.org/doi/10.1145/343477.343502)
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)
-- [Prometheus Monitoring](https://prometheus.io/docs/)
-- [Grafana Dashboards](https://grafana.com/docs/)
-- [Manual Triage Colombia MSPS](https://www.minsalud.gov.co/)
+### Simulación de caída de un nodo
+
+Para demostrar la resiliencia del sistema:
+
+```bash
+# 1. Detener un nodo de base de datos
+docker compose stop pg_nodo2
+
+# 2. Intentar registrar un paciente cuyo doc_id va al nodo 2
+# El sistema enruta a nodo 1 o 3 según el rango
+
+# 3. Verificar que los demás nodos siguen respondiendo
+curl http://localhost:8001/api/nodes
+
+# 4. Restaurar el nodo
+docker compose start pg_nodo2
+
+# 5. Verificar reintegración
+docker compose ps
+```
+
+### Patrón Outbox (Garantía de entrega)
+
+El **Sync Service** implementa el patrón Outbox para garantizar que ningún evento se pierda:
+
+1. Al ocurrir un cambio, se escribe en `event_outbox` (mismo nodo, misma transacción)
+2. El **Outbox Poller** lee periódicamente los eventos `pending`
+3. Publica en RabbitMQ con **idempotencia** (evita duplicados)
+4. Marca el evento como `processed` o `failed`
+
+### Healthchecks configurados
+
+Todos los servicios tienen healthchecks en Docker Compose:
+
+```yaml
+healthcheck:
+  test: ["CMD", "curl", "-f", "http://localhost:{port}/health"]
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 20s
+```
 
 ---
 
-*Proyecto académico — Sistemas Distribuidos 2026 | Universidad de Sucre*
+## ⚙️ Comandos Make
+
+```bash
+make help          # Mostrar todos los comandos disponibles
+make build         # Construir todas las imágenes Docker
+make up            # Levantar todos los servicios en background
+make down          # Detener todos los servicios
+make logs          # Seguir logs de todos los servicios
+make ps            # Mostrar estado de los servicios
+make clean         # Detener todo y limpiar volúmenes
+
+# Logs por servicio
+make gateway       # Logs del API Gateway
+make patient       # Logs del Patient Service
+make clinical      # Logs del Clinical Service
+make sync          # Logs del Sync Service
+
+# Shell interactivo
+make shell-gateway
+make shell-patient
+make shell-clinical
+make shell-sync
+```
+
+---
+
+## 🔬 Verificación del Sistema
+
+### Verificar conectividad a los 3 nodos
+
+```bash
+bash scripts/verificar-docker.sh
+```
+
+### Inicializar bases de datos manualmente
+
+```bash
+bash scripts/init-databases.sh
+```
+
+### Ejecutar query en todos los nodos simultáneamente
+
+```bash
+curl -X POST http://localhost:8001/api/execute-query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SELECT COUNT(*) FROM usuario"}'
+```
+
+---
+
+## 📜 Licencia
+
+Proyecto académico — Sistema de Historia Clínica Distribuida  
+Basado en el estándar colombiano FIRH y HL7 FHIR R4.
+
+---
+
+<div align="center">
+  <strong>NexoClínico v3.0</strong> · Microservicios · FHIR R4 · PostgreSQL Sharding · RabbitMQ · Prometheus + Grafana
+</div>
