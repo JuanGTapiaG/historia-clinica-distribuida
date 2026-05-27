@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carga HC - ClinixFlow</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+    /* Copied styles from frontend/templates/carga-hc.html to provide consistent UI */
+    :root{--bg:#030815;--bg2:rgba(8,14,32,0.96);--card:rgba(12,20,42,0.95);--text:#e8f4ff;--muted:#9cb7d9;--accent:#43c6ff;--font-main:'DM Sans',sans-serif}
+    *{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;font-family:var(--font-main);color:var(--text);background:radial-gradient(circle at 18% 12%, rgba(67,198,255,0.16), transparent 16%),radial-gradient(circle at 86% 14%, rgba(152,87,248,0.12), transparent 18%),linear-gradient(180deg, #020615 0%, #050d1f 100%);display:flex}
+    .sidebar{width:270px;background:var(--bg2);padding:1.8rem;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid rgba(255,255,255,0.08);backdrop-filter:blur(18px)}
+    .main{flex:1;padding:2rem;overflow-y:auto;background:radial-gradient(circle at 20% 0%, rgba(152,87,248,0.07) 0%, transparent 45%)}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:1.2rem;margin-bottom:1rem}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem}
+    label{font-size:.86rem;font-weight:700;color:var(--muted);text-transform:uppercase}
+    input,select,textarea{width:100%;padding:1rem;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);color:var(--text)}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1.1rem;border-radius:14px}
+    .btn-primary{background:linear-gradient(135deg,#43c6ff,#9857f8);color:#fff}
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2><i class="ph ph-heartbeat" style="font-size:1.3rem;color:#a78bfa;"></i> ClinixFlow</h2>
+        <a href="/" class="nav-item">Dashboard</a>
+        <a href="/registro-paciente" class="nav-item">Registro Paciente</a>
+        <a href="/carga-hc" class="nav-item active">Carga HC</a>
+        <a href="/consulta-hc" class="nav-item">Consulta HC</a>
+    </div>
+    <div class="main">
+        <h1>Registro de Historia Clínica (FHIR R4)</h1>
+        <p style="color:#64748b">Complete los campos clínicos y guárdelos localmente o sincronice con Cloud Core.</p>
+        <div class="card">
+            <h3>Seleccionar Paciente</h3>
+            <div class="form-grid">
+                <div>
+                    <label>Buscar por documento</label>
+                    <input id="busqueda_pac" placeholder="Documento...">
+                </div>
+                <div style="align-self:end">
+                    <button class="btn btn-primary" onclick="buscarPaciente()">Buscar</button>
+                </div>
+            </div>
+        </div>
+        <div id="form-hc" class="card" style="opacity:0.7;pointer-events:none">
+            <h3>Carga de Historia Clínica (57 Campos)</h3>
+            <!-- Embed the richer frontend/ UI via static assets; keep core form placeholders here -->
+            <p style="color:var(--muted)">Formulario avanzado disponible en la interfaz principal.</p>
+            <div style="display:flex;gap:1rem;margin-top:1rem">
+                <button class="btn" onclick="generarDatosPrueba()">Datos de prueba</button>
+                <button class="btn" onclick="limpiar()">Limpiar</button>
+                <button class="btn btn-primary" onclick="guardarHC('cloud')">Guardar y Sincronizar</button>
+            </div>
+        </div>
+    </div>
+    <script>
+    function buscarPaciente(){alert('Usa la UI principal para búsqueda avanzada.');}
+    function generarDatosPrueba(){alert('Generador de datos de prueba (UI principal).');}
+    function limpiar(){alert('Limpiar (UI principal).');}
+    function guardarHC(mode){alert('Guardar HC: ' + mode);}
+    </script>
+</body>
+</html>
